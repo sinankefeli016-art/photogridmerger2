@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="format-detection" content="telephone=no">
+    <title>5'li Fotoğraf Birleştirici</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+            padding-top: max(20px, env(safe-area-inset-top));
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 10px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 0.95rem;
+            opacity: 0.95;
+        }
+
+        .upload-area {
+            background: white;
+            border-radius: 15px;
+            padding: 20px 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .upload-options {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .upload-btn {
+            flex: 1;
+            padding: 15px 10px;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            background: #f8f9ff;
+            color: #4a5568;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            position: relative;
+            -webkit-tap-highlight-color: rgba(102, 126, 234, 0.1);
+        }
+
+        .upload-btn:active {
+            background-color: #e9ecff;
+            transform: scale(0.98);
+        }
+
+        .upload-btn .icon {
+            font-size: 1.5rem;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .upload-zone {
+            border: 2px dashed #667eea;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+            position: relative;
+            -webkit-tap-highlight-color: rgba(102, 126, 234, 0.1);
+        }
+
+        .upload-zone:active {
+            background-color: #e9ecff;
+            transform: scale(0.98);
+        }
+
+        .upload-zone.dragover {
+            background-color: #e9ecff;
+            border-color: #4c51bf;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 1.1rem;
+            color: #4a5568;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .upload-subtext {
+            font-size: 0.85rem;
+            color: #718096;
+        }
+
+        input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            cursor: pointer;
+        }
+
+        .preview-section {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            background: #f7f7f7;
+            padding: 12px 15px;
+            border-radius: 10px;
+        }
+
+        .preview-info {
+            font-size: 1rem;
+            color: #2d3748;
+            font-weight: 600;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+            background: #f7f7f7;
+            padding: 15px;
+            border-radius: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .preview-item {
+            position: relative;
+            aspect-ratio: 1;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+        }
+
+        .preview-item .remove-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(239, 68, 68, 0.95);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .preview-item .remove-btn:active {
+            transform: scale(0.9);
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+            background: #f7f7f7;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 0.95rem;
+            flex: 1;
+        }
+
+        .control-group input[type="number"],
+        .control-group input[type="color"] {
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            width: 100px;
+            text-align: center;
+            -webkit-appearance: none;
+            background: white;
+        }
+
+        .control-group input[type="color"] {
+            width: 60px;
+            height: 40px;
+            padding: 2px;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            -webkit-tap-highlight-color: transparent;
+            width: 100%;
+            touch-action: manipulation;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
+            color: white;
+            font-size: 0.9rem;
+            padding: 10px 16px;
+        }
+
+        .canvas-container {
+            margin-top: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .canvas-wrapper {
+            overflow: auto;
+            max-height: 400px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px;
+            background: #f7fafc;
+            -webkit-overflow-scrolling: touch;
+            position: relative;
+        }
+
+        #mergedCanvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .download-section {
+            margin-top: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* iOS specific fixes */
+        @supports (-webkit-touch-callout: none) {
+            input[type="number"] {
+                font-size: 16px;
+            }
+            
+            .btn {
+                -webkit-appearance: none;
+            }
+        }
+
+        /* Landscape mode adjustments */
+        @media screen and (orientation: landscape) {
+            .preview-grid {
+                grid-template-columns: repeat(5, 1fr);
+                max-height: 200px;
+            }
+            
+            .download-section {
+                flex-direction: row;
+            }
+            
+            .btn {
+                width: auto;
+                flex: 1;
+            }
+        }
+
+        /* iPad adjustments */
+        @media screen and (min-width: 768px) {
+            .container {
+                max-width: 768px;
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2.5rem;
+            }
+            
+            .preview-grid {
+                grid-template-columns: repeat(5, 1fr);
+                max-height: 400px;
+            }
+            
+            .controls {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+            
+            .control-group {
+                flex: 0 0 48%;
+            }
+            
+            .download-section {
+                flex-direction: row;
+            }
+            
+            .btn {
+                width: auto;
+            }
+            
+            .upload-options {
+                justify-content: center;
+                max-width: 400px;
+                margin: 0 auto 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📸 Fotoğraf Birleştirici</h1>
+            <p>5'li gruplar halinde birleştirin</p>
+        </div>
+
+        <div class="upload-area">
+            <!-- Yeni upload seçenekleri -->
+            <div class="upload-options">
+                <div class="upload-btn" id="galleryBtn">
+                    <span class="icon">🖼️</span>
+                    Galeriden Seç
+                    <input type="file" id="galleryInput" multiple accept="image/*">
+                </div>
+                <div class="upload-btn" id="cameraBtn">
+                    <span class="icon">📷</span>
+                    Kamera
+                    <input type="file" id="cameraInput" accept="image/*" capture="environment">
+                </div>
+            </div>
+
+            <div class="upload-zone" id="uploadZone">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">Dosya Sürükle</div>
+                <div class="upload-subtext">Masaüstü için sürükle-bırak</div>
+                <input type="file" id="fileInput" multiple accept="image/*">
+            </div>
+
+            <div class="preview-section" id="previewSection">
+                <div class="preview-header">
+                    <div class="preview-info">
+                        <span id="imageCount">0</span> fotoğraf
+                    </div>
+                    <button class="btn btn-danger" id="clearBtn">
+                        ❌ Temizle
+                    </button>
+                </div>
+
+                <div class="preview-grid" id="previewGrid"></div>
+
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="columnCount">Sütun Sayısı:</label>
+                        <input type="number" id="columnCount" value="5" min="1" max="10" inputmode="numeric" pattern="[0-9]*">
+                    </div>
+                    <div class="control-group">
+                        <label for="spacing">Boşluk (px):</label>
+                        <input type="number" id="spacing" value="0" min="0" max="20" inputmode="numeric" pattern="[0-9]*">
+                    </div>
+                    <div class="control-group">
+                        <label for="bgColor">Arka Plan:</label>
+                        <input type="color" id="bgColor" value="#ffffff">
+                    </div>
+                </div>
+                
+                <button class="btn btn-primary" id="mergeBtn">
+                    🎨 Birleştir
+                </button>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div>İşleniyor...</div>
+                </div>
+            </div>
+
+            <div class="canvas-container" id="canvasContainer">
+                <h3 style="margin-bottom: 10px; color: #2d3748; font-size: 1.1rem;">Birleştirilmiş Görüntü</h3>
+                <div class="canvas-wrapper">
+                    <canvas id="mergedCanvas"></canvas>
+                </div>
+                <div class="download-section">
+                    <button class="btn btn-primary" id="downloadPngBtn">
+                        💾 PNG İndir
+                    </button>
+                    <button class="btn btn-primary" id="downloadJpegBtn">
+                        💾 JPEG İndir
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let uploadedImages = [];
+        let loadedImages = [];
+        let isProcessing = false;
+
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const galleryInput = document.getElementById('galleryInput');
+        const cameraInput = document.getElementById('cameraInput');
+        const galleryBtn = document.getElementById('galleryBtn');
+        const cameraBtn = document.getElementById('cameraBtn');
+        const previewSection = document.getElementById('previewSection');
+        const previewGrid = document.getElementById('previewGrid');
+        const imageCount = document.getElementById('imageCount');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const loading = document.getElementById('loading');
+        const clearBtn = document.getElementById('clearBtn');
+        const mergeBtn = document.getElementById('mergeBtn');
+        const downloadPngBtn = document.getElementById('downloadPngBtn');
+        const downloadJpegBtn = document.getElementById('downloadJpegBtn');
+
+        // Prevent default iOS behaviors
+        document.addEventListener('touchmove', function(e) {
+            if (e.target.closest('.preview-grid') || e.target.closest('.canvas-wrapper')) {
+                return;
+            }
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // File input changes
+        galleryInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        cameraInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        // Button clicks
+        galleryBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            galleryInput.click();
+        });
+
+        cameraBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            cameraInput.click();
+        });
+
+        // Clear button
+        clearBtn.addEventListener('click', clearAll);
+        clearBtn.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            clearAll();
+        });
+
+        // Merge button
+        mergeBtn.addEventListener('click', mergeImages);
+        mergeBtn.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            mergeImages();
+        });
+
+        // Download buttons
+        downloadPngBtn.addEventListener('click', () => downloadImage('png'));
+        downloadPngBtn.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            downloadImage('png');
+        });
+
+        downloadJpegBtn.addEventListener('click', () => downloadImage('jpeg'));
+        downloadJpegBtn.addEventListener('touchstart', function(e) {
+            e.preventDefault();
+            downloadImage('jpeg');
+        });
+
+        // Drag and drop for desktop/iPad
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        function handleFiles(files) {
+            if (isProcessing) return;
+            
+            const imageFiles = Array.from(files).filter(file => file.type.startsWith('image/'));
+            
+            if (imageFiles.length === 0) {
+                alert('Lütfen sadece resim dosyaları seçin.');
+                return;
+            }
+            
+            isProcessing = true;
+            loading.classList.add('active');
+            
+            let loadedCount = 0;
+            
+            imageFiles.forEach(file => {
+                // Limit file size for mobile performance
+                if (file.size > 10 * 1024 * 1024) {
+                    alert('Dosya boyutu çok büyük (max 10MB)');
+                    loadedCount++;
+                    if (loadedCount === imageFiles.length) {
+                        isProcessing = false;
+                        loading.classList.remove('active');
+                        updatePreview();
+                    }
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        // Resize large images for mobile performance
+                        const maxSize = 2000;
+                        let width = img.width;
+                        let height = img.height;
+                        
+                        if (width > maxSize || height > maxSize) {
+                            if (width > height) {
+                                height = (height * maxSize) / width;
+                                width = maxSize;
+                            } else {
+                                width = (width * maxSize) / height;
+                                height = maxSize;
+                            }
+                            
+                            const canvas = document.createElement('canvas');
+                            canvas.width = width;
+                            canvas.height = height;
+                            const ctx = canvas.getContext('2d');
+                            ctx.imageSmoothingEnabled = true;
+                            ctx.imageSmoothingQuality = 'high';
+                            ctx.drawImage(img, 0, 0, width, height);
+                            
+                            uploadedImages.push({
+                                src: canvas.toDataURL('image/jpeg', 0.9),
+                                file: file,
+                                width: width,
+                                height: height
+                            });
+                        } else {
+                            uploadedImages.push({
+                                src: e.target.result,
+                                file: file,
+                                width: img.width,
+                                height: img.height
+                            });
+                        }
+                        
+                        loadedCount++;
+                        if (loadedCount === imageFiles.length) {
+                            isProcessing = false;
+                            loading.classList.remove('active');
+                            updatePreview();
+                        }
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function updatePreview() {
+            if (uploadedImages.length > 0) {
+                previewSection.style.display = 'block';
+                imageCount.textContent = uploadedImages.length;
+                
+                previewGrid.innerHTML = '';
+                uploadedImages.forEach((img, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'preview-item';
+                    
+                    const image = document.createElement('img');
+                    image.src = img.src;
+                    image.alt = `Preview ${index + 1}`;
+                    
+                    const removeBtn = document.createElement('button');
+                    removeBtn.className = 'remove-btn';
+                    removeBtn.innerHTML = '×';
+                    removeBtn.onclick = (e) => {
+                        e.preventDefault();
+                        removeImage(index);
+                    };
+                    
+                    item.appendChild(image);
+                    item.appendChild(removeBtn);
+                    previewGrid.appendChild(item);
+                });
+            } else {
+                previewSection.style.display = 'none';
+                canvasContainer.style.display = 'none';
+            }
+        }
+
+        function removeImage(index) {
+            uploadedImages.splice(index, 1);
+            updatePreview();
+        }
+
+        function clearAll() {
+            if (confirm('Tüm fotoğrafları silmek istediğinize emin misiniz?')) {
+                uploadedImages = [];
+                loadedImages = [];
+                updatePreview();
+                fileInput.value = '';
+                galleryInput.value = '';
+                cameraInput.value = '';
+            }
+        }
+
+        async function mergeImages() {
+            if (uploadedImages.length === 0) {
+                alert('Lütfen önce fotoğraf yükleyin!');
+                return;
+            }
+            
+            if (isProcessing) return;
+            isProcessing = true;
+            loading.classList.add('active');
+
+            const columnCount = parseInt(document.getElementById('columnCount').value);
+            const spacing = parseInt(document.getElementById('spacing').value);
+            const bgColor = document.getElementById('bgColor').value;
+
+            try {
+                // Load all images
+                loadedImages = [];
+                for (const imgData of uploadedImages) {
+                    const img = new Image();
+                    await new Promise((resolve, reject) => {
+                        img.onload = resolve;
+                        img.onerror = reject;
+                        img.src = imgData.src;
+                    });
+                    loadedImages.push(img);
+                }
+
+                if (loadedImages.length === 0) {
+                    throw new Error('Görüntüler yüklenemedi');
+                }
+                
+                // Use first image dimensions as reference
+                const imgWidth = loadedImages[0].width;
+                const imgHeight = loadedImages[0].height;
+                
+                const rowCount = Math.ceil(loadedImages.length / columnCount);
+                const canvasWidth = (imgWidth * columnCount) + (spacing * (columnCount - 1));
+                const canvasHeight = (imgHeight * rowCount) + (spacing * (rowCount - 1));
+
+                // Create canvas
+                const canvas = document.getElementById('mergedCanvas');
+                const ctx = canvas.getContext('2d');
+                
+                canvas.width = canvasWidth;
+                canvas.height = canvasHeight;
+                
+                // Fill background
+                ctx.fillStyle = bgColor;
+                ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+                
+                // Draw images
+                loadedImages.forEach((img, index) => {
+                    const row = Math.floor(index / columnCount);
+                    const col = index % columnCount;
+                    
+                    const x = col * (imgWidth + spacing);
+                    const y = row * (imgHeight + spacing);
+                    
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(img, x, y, imgWidth, imgHeight);
+                });
+
+                canvasContainer.style.display = 'block';
+                
+                // Smooth scroll for iOS
+                setTimeout(() => {
+                    canvasContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 100);
+                
+            } catch (error) {
+                alert('Birleştirme işlemi başarısız oldu. Lütfen tekrar deneyin.');
+                console.error(error);
+            } finally {
+                isProcessing = false;
+                loading.classList.remove('active');
+            }
+        }
+
+        function downloadImage(format) {
+            const canvas = document.getElementById('mergedCanvas');
+            
+            // Convert canvas to blob for better iOS compatibility
+            canvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                
+                if (format === 'png') {
+                    link.download = `merged-${Date.now()}.png`;
+                } else {
+                    link.download = `merged-${Date.now()}.jpg`;
+                }
+                
+                link.href = url;
+                link.style.display = 'none';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                // Clean up
+                setTimeout(() => {
+                    URL.revokeObjectURL(url);
+                }, 100);
+                
+            }, format === 'png' ? 'image/png' : 'image/jpeg', format === 'jpeg' ? 0.95 : 1);
+        }
+
+        // iOS viewport fix
+        function updateViewportHeight() {
+            const vh = window.innerHeight * 0.01;
+            document.documentElement.style.setProperty('--vh', `${vh}px`);
+        }
+
+        window.addEventListener('resize', updateViewportHeight);
+        window.addEventListener('orientationchange', updateViewportHeight);
+        updateViewportHeight();
+    </script>
+</body>
+</html>
